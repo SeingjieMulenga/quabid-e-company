@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Dashboard | Quabid e-Company</title>
+  <style>
+    :root {
+      --bg-primary: #14181d;
+      --bg-surface: #1c2126;
+      --bg-elevated: #232930;
+      --bg-input: #101418;
+      --text-primary: #f4f6f8;
+      --text-secondary: #b4bec8;
+      --text-muted: #7f8b96;
+      --accent-gold: #f3b21b;
+      --border-subtle: rgba(255, 255, 255, 0.09);
+      --status-success: #2ecc71;
+      --status-error: #e74c3c;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg-primary);
+      color: var(--text-primary);
+      line-height: 1.5;
+      padding: 28px 20px 60px;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 24px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .eyebrow {
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--accent-gold);
+      margin-bottom: 4px;
+    }
+
+    h1 {
+      font-size: 1.75rem;
+    }
+
+    .back-link {
+      color: var(--accent-gold);
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.92rem;
+    }
+
+    .back-link:hover {
+      text-decoration: underline;
+    }
+
+    .auth-card,
+    .panel {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 22px;
+      margin-bottom: 24px;
+    }
+
+    .auth-row,
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+    }
+
+    input[type="password"],
+    input[type="search"] {
+      background-color: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-primary);
+      padding: 10px 14px;
+      border-radius: 6px;
+      font-size: 0.94rem;
+      min-width: 240px;
+    }
+
+    input:focus {
+      outline: 2px solid var(--accent-gold);
+      outline-offset: 1px;
+    }
+
+    button {
+      background-color: var(--accent-gold);
+      color: #14181d;
+      border: none;
+      padding: 10px 16px;
+      border-radius: 6px;
+      font-weight: 700;
+      font-size: 0.92rem;
+      cursor: pointer;
+    }
+
+    button:hover {
+      opacity: 0.9;
+    }
+
+    button.secondary {
+      background-color: var(--bg-elevated);
+      color: var(--text-primary);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .status-msg {
+      margin-top: 10px;
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+    }
+
+    .status-msg.error {
+      color: var(--status-error);
+    }
+
+    .status-msg.success {
+      color: var(--status-success);
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .stat-card {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 18px;
+    }
+
+    .stat-card span {
+      display: block;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .stat-card strong {
+      font-size: 1.75rem;
+      color: var(--accent-gold);
+    }
+
+    .panel h2 {
+      font-size: 1.2rem;
+      margin-bottom: 14px;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.92rem;
+    }
+
+    th,
+    td {
+      text-align: left;
+      padding: 11px 12px;
+      border-bottom: 1px solid var(--border-subtle);
+      vertical-align: top;
+    }
+
+    th {
+      color: var(--accent-gold);
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      background-color: var(--bg-elevated);
+    }
+
+    tr:hover td {
+      background-color: rgba(255, 255, 255, 0.02);
+    }
+
+    .empty-row {
+      text-align: center;
+      color: var(--text-muted);
+      padding: 20px;
+    }
+
+    .hidden {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="top-bar">
+      <div>
+        <div class="eyebrow">Quabid e-Company</div>
+        <h1>Database Submissions Admin</h1>
+      </div>
+      <a class="back-link" href="/">&larr; Back to Website</a>
+    </div>
+
+    <div class="auth-card" id="authCard">
+      <div class="auth-row">
+        <input
+          type="password"
+          id="adminKeyInput"
+          placeholder="Enter Admin Key"
+          aria-label="Admin Key"
+        />
+        <button type="button" id="unlockBtn">Unlock Records</button>
+        <button type="button" class="secondary hidden" id="lockBtn">Lock</button>
+      </div>
+      <div class="status-msg" id="authStatus">Enter your admin key to load records from SQLite.</div>
+    </div>
+
+    <div id="dashboardContent" class="hidden">
+      <div class="stats-grid">
+        <div class="stat-card">
+          <span>Service Requests</span>
+          <strong id="serviceCount">0</strong>
+        </div>
+        <div class="stat-card">
+          <span>Contact Messages</span>
+          <strong id="contactCount">0</strong>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="controls-row">
+          <input
+            type="search"
+            id="searchInput"
+            placeholder="Filter by name, email, service, subject, or message..."
+            aria-label="Filter submissions"
+          />
+          <button type="button" class="secondary" id="refreshBtn">Refresh</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>Service Requests</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Service</th>
+                <th>Full Name</th>
+                <th>Email</th>
+                <th>Phone</th>
+                <th>Submitted</th>
+              </tr>
+            </thead>
+            <tbody id="serviceRequestsBody">
+              <tr><td colspan="6" class="empty-row">No records loaded yet.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>Contact Messages</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Subject</th>
+                <th>Message</th>
+                <th>Submitted</th>
+              </tr>
+            </thead>
+            <tbody id="contactMessagesBody">
+              <tr><td colspan="6" class="empty-row">No records loaded yet.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const API_BASE_URL = window.location.port === '3000' ? '' : 'http://localhost:3000';
+    const STORAGE_KEY = 'quabid_admin_key';
+
+    const adminKeyInput = document.getElementById('adminKeyInput');
+    const unlockBtn = document.getElementById('unlockBtn');
+    const lockBtn = document.getElementById('lockBtn');
+    const authStatus = document.getElementById('authStatus');
+    const dashboardContent = document.getElementById('dashboardContent');
+    const searchInput = document.getElementById('searchInput');
+    const refreshBtn = document.getElementById('refreshBtn');
+    const serviceCount = document.getElementById('serviceCount');
+    const contactCount = document.getElementById('contactCount');
+    const serviceRequestsBody = document.getElementById('serviceRequestsBody');
+    const contactMessagesBody = document.getElementById('contactMessagesBody');
+
+    let allServiceRequests = [];
+    let allContactMessages = [];
+
+    function escapeHtml(value) {
+      return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function formatDate(isoString) {
+      if (!isoString) return '—';
+      const date = new Date(isoString);
+      return Number.isNaN(date.getTime()) ? isoString : date.toLocaleString();
+    }
+
+    function renderTables() {
+      const query = searchInput.value.trim().toLowerCase();
+
+      const filteredServices = allServiceRequests.filter((row) =>
+        [row.service, row.full_name, row.email, row.phone]
+          .some((val) => String(val || '').toLowerCase().includes(query))
+      );
+
+      const filteredContacts = allContactMessages.filter((row) =>
+        [row.name, row.email, row.subject, row.message]
+          .some((val) => String(val || '').toLowerCase().includes(query))
+      );
+
+      serviceCount.textContent = allServiceRequests.length;
+      contactCount.textContent = allContactMessages.length;
+
+      if (filteredServices.length === 0) {
+        serviceRequestsBody.innerHTML =
+          '<tr><td colspan="6" class="empty-row">No matching service requests.</td></tr>';
+      } else {
+        serviceRequestsBody.innerHTML = filteredServices
+          .map(
+            (row) => `
+              <tr>
+                <td>${escapeHtml(row.id)}</td>
+                <td>${escapeHtml(row.service)}</td>
+                <td>${escapeHtml(row.full_name)}</td>
+                <td>${escapeHtml(row.email)}</td>
+                <td>${escapeHtml(row.phone)}</td>
+                <td>${escapeHtml(formatDate(row.requested_at || row.created_at))}</td>
+              </tr>
+            `
+          )
+          .join('');
+      }
+
+      if (filteredContacts.length === 0) {
+        contactMessagesBody.innerHTML =
+          '<tr><td colspan="6" class="empty-row">No matching contact messages.</td></tr>';
+      } else {
+        contactMessagesBody.innerHTML = filteredContacts
+          .map(
+            (row) => `
+              <tr>
+                <td>${escapeHtml(row.id)}</td>
+                <td>${escapeHtml(row.name)}</td>
+                <td>${escapeHtml(row.email)}</td>
+                <td>${escapeHtml(row.subject)}</td>
+                <td>${escapeHtml(row.message)}</td>
+                <td>${escapeHtml(formatDate(row.submitted_at || row.created_at))}</td>
+              </tr>
+            `
+          )
+          .join('');
+      }
+    }
+
+    async function loadSubmissions(key) {
+      authStatus.textContent = 'Loading database records...';
+      authStatus.className = 'status-msg';
+
+      try {
+        const res = await fetch(`${API_BASE_URL}/api/admin/submissions`, {
+          headers: { 'x-admin-key': key }
+        });
+        const data = await res.json();
+
+        if (!res.ok || !data.success) {
+          throw new Error(data.message || 'Failed to load records.');
+        }
+
+        sessionStorage.setItem(STORAGE_KEY, key);
+        allServiceRequests = data.serviceRequests || [];
+        allContactMessages = data.contactMessages || [];
+
+        dashboardContent.classList.remove('hidden');
+        lockBtn.classList.remove('hidden');
+        authStatus.textContent = 'Authenticated — showing live records from SQLite.';
+        authStatus.className = 'status-msg success';
+        renderTables();
+      } catch (err) {
+        sessionStorage.removeItem(STORAGE_KEY);
+        dashboardContent.classList.add('hidden');
+        lockBtn.classList.add('hidden');
+        authStatus.textContent = err.message || 'Could not authenticate.';
+        authStatus.className = 'status-msg error';
+      }
+    }
+
+    unlockBtn.addEventListener('click', () => {
+      const key = adminKeyInput.value.trim();
+      if (!key) {
+        authStatus.textContent = 'Please enter an admin key.';
+        authStatus.className = 'status-msg error';
+        return;
+      }
+      loadSubmissions(key);
+    });
+
+    adminKeyInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') unlockBtn.click();
+    });
+
+    lockBtn.addEventListener('click', () => {
+      sessionStorage.removeItem(STORAGE_KEY);
+      adminKeyInput.value = '';
+      dashboardContent.classList.add('hidden');
+      lockBtn.classList.add('hidden');
+      authStatus.textContent = 'Locked.';
+      authStatus.className = 'status-msg';
+    });
+
+    refreshBtn.addEventListener('click', () => {
+      const savedKey = sessionStorage.getItem(STORAGE_KEY) || adminKeyInput.value.trim();
+      if (savedKey) loadSubmissions(savedKey);
+    });
+
+    searchInput.addEventListener('input', renderTables);
+
+    const saved = sessionStorage.getItem(STORAGE_KEY);
+    if (saved) {
+      adminKeyInput.value = saved;
+      loadSubmissions(saved);
+    }
+  </script>
+</body>
+</html>

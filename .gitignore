@@ -1,0 +1,15 @@
+# Dependencies
+node_modules/
+backend/node_modules/
+
+# Local database & environment secrets
+backend/data/quabid.db
+*.db
+*.db-journal
+.env
+
+# Logs & OS/editor clutter
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
