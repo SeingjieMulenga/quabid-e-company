@@ -1,4 +1,4 @@
-/* ==================== RESET & BASE ==================== */
+
 * {
   margin: 0;
   padding: 0;
@@ -16,7 +16,7 @@ body {
   overflow-x: hidden;
 }
 
-/* ==================== SHARED BACKGROUND LAYER ==================== */
+/* SHARED BACKGROUND LAYER */
 .hero-bg {
   position: absolute;
   inset: 0;
@@ -29,7 +29,7 @@ body {
   transition: background-image 0.3s ease, background-size 0.3s ease, opacity 0.3s ease;
 }
 
-/* ==================== FIXED TOP MENU BAR ==================== */
+/* TOP MENU BAR */
 .navbar {
   position: fixed;
   top: 0;
@@ -111,7 +111,7 @@ body {
   padding: 4px 8px;
 }
 
-/* ==================== SECTION 1: HOME ==================== */
+/* SECTION 1: HOME */
 .hero-section {
   position: relative;
   width: 100%;
@@ -256,7 +256,7 @@ body {
   color: rgba(255, 255, 255, 0.88);
 }
 
-/* ==================== SECTION 4: ABOUT US ==================== */
+/* SECTION 4: ABOUT US */
 .about-section {
   position: relative;
   width: 100%;
@@ -383,7 +383,7 @@ body {
   color: rgba(255, 255, 255, 0.78);
 }
 
-/* ==================== SECTION 3: OUR SERVICES ==================== */
+/* SECTION 3: OUR SERVICES */
 .services-section {
   position: relative;
   width: 100%;
@@ -551,7 +551,7 @@ body {
   transform: translateY(-2px);
 }
 
-/* ==================== REQUEST SERVICE MODAL ==================== */
+/* REQUEST SERVICE MODAL */
 .service-modal-backdrop {
   position: fixed;
   inset: 0;
@@ -720,7 +720,7 @@ body {
   transform: translateY(-1px);
 }
 
-/* ==================== SECTION 5: CONTACT US ==================== */
+/* SECTION 5: CONTACT US */
 .contact-section {
   position: relative;
   width: 100%;
@@ -895,9 +895,7 @@ body {
   transform: translateY(-2px);
 }
 
-/* =====================================================================
-   VIEWPORT 1: WIDER VIEWPORTS (Laptops & Desktop Monitors: >= 1025px)
-   ===================================================================== */
+/* VIEWPORT 1: WIDER VIEWPORTS (Laptops & Desktop Monitors: >= 1025px) */
 @media (min-width: 1025px) {
   .hero-bg {
     background-image: url('images/desktop.png');
@@ -915,9 +913,7 @@ body {
   }
 }
 
-/* =====================================================================
-   VIEWPORT 2: MID-SIZED SCREENS (Tablets & Small Laptops: 601px - 1024px)
-   ===================================================================== */
+/* VIEWPORT 2: MID-SIZED SCREENS (Tablets & Small Laptops: 601px - 1024px) */
 @media (min-width: 601px) and (max-width: 1024px) {
   .hero-bg {
     background-image: url('images/desktop.png');
@@ -982,9 +978,7 @@ body {
   }
 }
 
-/* =====================================================================
-   VIEWPORT 3: SMALL VIEWPORTS (Smartphones & Feature Phones: <= 600px)
-   ===================================================================== */
+/* VIEWPORT 3: SMALL VIEWPORTS (Smartphones & Feature Phones: <= 600px) */
 @media (max-width: 600px) {
   .hero-bg {
     background-image: url('images/desktop.png');

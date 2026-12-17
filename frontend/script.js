@@ -55,7 +55,7 @@ document.addEventListener('DOMContentLoaded', () =>{
     }
   });
 
-  // 3. Auto-Transitioning Home Features Every ~3 Seconds (Same Background Image)
+  // 3. Auto-Transitioning Home Features Every few Seconds (Same Background Image)
   const features = ['STRATEGY', 'INNOVATION', 'SOLUTIONS'];
   const TRANSITION_INTERVAL_MS = 10000;
   const FADE_DURATION_MS = 550;
