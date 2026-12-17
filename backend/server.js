@@ -22,6 +22,20 @@ const db = createClient({
   authToken: process.env.TURSO_AUTH_TOKEN,
 });
 
+async function ensureStatusColumn(tableName) {
+  try {
+    await db.execute(
+      `ALTER TABLE ${tableName} ADD COLUMN status TEXT NOT NULL DEFAULT 'pending'`
+    );
+    console.log(`Added status column to ${tableName}`);
+  } catch (err) {
+    // Ignore error if column already exists
+    if (!String(err.message).toLowerCase().includes('duplicate column')) {
+      console.warn(`Column migration check (${tableName}):`, err.message);
+    }
+  }
+}
+
 async function initDb() {
   await db.execute(`
     CREATE TABLE IF NOT EXISTS service_requests (
@@ -31,7 +45,8 @@ async function initDb() {
       email TEXT NOT NULL,
       phone TEXT NOT NULL,
       requested_at TEXT,
-      created_at TEXT NOT NULL
+      created_at TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'pending'
     )
   `);
 
@@ -43,9 +58,14 @@ async function initDb() {
       subject TEXT NOT NULL,
       message TEXT NOT NULL,
       submitted_at TEXT,
-      created_at TEXT NOT NULL
+      created_at TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'pending'
     )
   `);
+
+  // Safe migration for tables created before the status column existed
+  await ensureStatusColumn('service_requests');
+  await ensureStatusColumn('contact_messages');
 
   console.log(
     'Connected to database:',
@@ -77,8 +97,8 @@ app.post('/api/service-requests', async (req, res) => {
 
   const createdAt = new Date().toISOString();
   const sql = `
-    INSERT INTO service_requests (service, full_name, email, phone, requested_at, created_at)
-    VALUES (?, ?, ?, ?, ?, ?)
+    INSERT INTO service_requests (service, full_name, email, phone, requested_at, created_at, status)
+    VALUES (?, ?, ?, ?, ?, ?, 'pending')
   `;
 
   try {
@@ -101,7 +121,8 @@ app.post('/api/service-requests', async (req, res) => {
         email,
         phone,
         requestedAt,
-        createdAt
+        createdAt,
+        status: 'pending'
       }
     });
   } catch (err) {
@@ -130,8 +151,8 @@ app.post('/api/contact-messages', async (req, res) => {
 
   const createdAt = new Date().toISOString();
   const sql = `
-    INSERT INTO contact_messages (name, email, subject, message, submitted_at, created_at)
-    VALUES (?, ?, ?, ?, ?, ?)
+    INSERT INTO contact_messages (name, email, subject, message, submitted_at, created_at, status)
+    VALUES (?, ?, ?, ?, ?, ?, 'pending')
   `;
 
   try {
@@ -153,7 +174,8 @@ app.post('/api/contact-messages', async (req, res) => {
         subject,
         message,
         submittedAt,
-        createdAt
+        createdAt,
+        status: 'pending'
       }
     });
   } catch (err) {
@@ -217,6 +239,112 @@ app.get('/api/admin/submissions', requireAdminAuth, async (req, res) => {
   } catch (err) {
     console.error('Turso query error (/api/admin/submissions):', err.message);
     return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+// PATCH: Update status of a service request ('pending' | 'attended')
+app.patch('/api/admin/service-requests/:id/status', requireAdminAuth, async (req, res) => {
+  const id = Number(req.params.id);
+  const status = String(req.body.status || '').toLowerCase();
+
+  if (!Number.isInteger(id) || id <= 0) {
+    return res.status(400).json({ success: false, message: 'Invalid service request ID.' });
+  }
+  if (!['pending', 'attended'].includes(status)) {
+    return res.status(400).json({ success: false, message: 'Status must be "pending" or "attended".' });
+  }
+
+  try {
+    const result = await db.execute({
+      sql: 'UPDATE service_requests SET status = ? WHERE id = ?',
+      args: [status, id]
+    });
+
+    if (result.rowsAffected === 0) {
+      return res.status(404).json({ success: false, message: 'Service request not found.' });
+    }
+
+    return res.json({ success: true, id, status });
+  } catch (err) {
+    console.error('Turso update error (service_requests):', err.message);
+    return res.status(500).json({ success: false, message: 'Could not update status.' });
+  }
+});
+
+// DELETE: Remove a service request
+app.delete('/api/admin/service-requests/:id', requireAdminAuth, async (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id <= 0) {
+    return res.status(400).json({ success: false, message: 'Invalid service request ID.' });
+  }
+
+  try {
+    const result = await db.execute({
+      sql: 'DELETE FROM service_requests WHERE id = ?',
+      args: [id]
+    });
+
+    if (result.rowsAffected === 0) {
+      return res.status(404).json({ success: false, message: 'Service request not found.' });
+    }
+
+    return res.json({ success: true, id });
+  } catch (err) {
+    console.error('Turso delete error (service_requests):', err.message);
+    return res.status(500).json({ success: false, message: 'Could not delete service request.' });
+  }
+});
+
+// PATCH: Update status of a contact message ('pending' | 'attended')
+app.patch('/api/admin/contact-messages/:id/status', requireAdminAuth, async (req, res) => {
+  const id = Number(req.params.id);
+  const status = String(req.body.status || '').toLowerCase();
+
+  if (!Number.isInteger(id) || id <= 0) {
+    return res.status(400).json({ success: false, message: 'Invalid contact message ID.' });
+  }
+  if (!['pending', 'attended'].includes(status)) {
+    return res.status(400).json({ success: false, message: 'Status must be "pending" or "attended".' });
+  }
+
+  try {
+    const result = await db.execute({
+      sql: 'UPDATE contact_messages SET status = ? WHERE id = ?',
+      args: [status, id]
+    });
+
+    if (result.rowsAffected === 0) {
+      return res.status(404).json({ success: false, message: 'Contact message not found.' });
+    }
+
+    return res.json({ success: true, id, status });
+  } catch (err) {
+    console.error('Turso update error (contact_messages):', err.message);
+    return res.status(500).json({ success: false, message: 'Could not update status.' });
+  }
+});
+
+// DELETE: Remove a contact message
+app.delete('/api/admin/contact-messages/:id', requireAdminAuth, async (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id <= 0) {
+    return res.status(400).json({ success: false, message: 'Invalid contact message ID.' });
+  }
+
+  try {
+    const result = await db.execute({
+      sql: 'DELETE FROM contact_messages WHERE id = ?',
+      args: [id]
+    });
+
+    if (result.rowsAffected === 0) {
+      return res.status(404).json({ success: false, message: 'Contact message not found.' });
+    }
+
+    return res.json({ success: true, id });
+  } catch (err) {
+    console.error('Turso delete error (contact_messages):', err.message);
+    return res.status(500).json({ success: false, message: 'Could not delete contact message.' });
   }
 });
 
