@@ -1,7 +1,7 @@
 document.addEventListener('DOMContentLoaded', () =>{
 
   const API_BASE_URL =
-  window.location.port === '3000' ? '' : 'http://localhost:3000';
+  window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'? 'http://localhost:3000': '';
 
   // 1. Mobile / Tablet Menu Toggle
   const menuToggle = document.getElementById('menuToggle');
