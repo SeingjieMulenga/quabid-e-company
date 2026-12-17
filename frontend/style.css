@@ -20,7 +20,7 @@ body {
 .hero-bg {
   position: absolute;
   inset: 0;
-  background-image: url('images/hero-bg-desktop.jpg');
+  background-image: url('images/desktop.png');
   background-position: center center;
   background-repeat: no-repeat;
   background-size: cover;
@@ -116,10 +116,11 @@ body {
   position: relative;
   width: 100%;
   min-height: 100vh;
+  min-height: 100dvh;
   padding-top: 84px;
   display: flex;
   flex-direction: column;
-  justify-content: center;
+  justify-content: space-between;
   overflow: hidden;
 }
 
@@ -128,8 +129,8 @@ body {
   inset: 0;
   background: radial-gradient(
     circle at center,
-    rgba(10, 20, 26, 0.2) 0%,
-    rgba(10, 20, 26, 0.58) 100%
+    rgba(10, 20, 26, 0.22) 0%,
+    rgba(10, 20, 26, 0.62) 100%
   );
   z-index: 1;
 }
@@ -138,7 +139,7 @@ body {
   position: relative;
   z-index: 5;
   text-align: center;
-  padding: 40px 24px;
+  padding: 40px 24px 24px;
   margin: auto 0;
 }
 
@@ -148,7 +149,7 @@ body {
   letter-spacing: 3.5px;
   text-transform: uppercase;
   color: #f1f1f1;
-  margin-bottom: 10px;
+  margin-bottom: 8px;
 }
 
 .hero-title-wrapper {
@@ -156,17 +157,17 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  margin-bottom: 22px;
+  margin-bottom: 14px;
 }
 
 .hero-title {
-  font-size: clamp(2.1rem, 7vw, 5.4rem);
+  font-size: clamp(2rem, 6.2vw, 4.6rem);
   font-weight: 800;
   letter-spacing: 4px;
   text-transform: uppercase;
   line-height: 1.08;
   color: #f3b21b;
-  text-shadow: 0 4px 18px rgba(0, 0, 0, 0.4);
+  text-shadow: 0 4px 18px rgba(0, 0, 0, 0.45);
   opacity: 1;
   transform: translateY(0);
   transition: opacity 0.35s ease, transform 0.35s ease;
@@ -225,6 +226,34 @@ body {
 .slider-arrow:hover {
   color: #f3b21b;
   transform: translateY(-50%) translateX(3px);
+}
+
+.home-below-banner {
+  position: relative;
+  z-index: 5;
+  width: 100%;
+  background: rgba(16, 26, 33, 0.86);
+  border-top: 2px solid rgba(243, 178, 27, 0.45);
+  padding: 32px 24px;
+  text-align: center;
+}
+
+.home-below-inner {
+  max-width: 780px;
+  margin: 0 auto;
+}
+
+.home-below-inner h2 {
+  font-size: clamp(1.35rem, 2.6vw, 1.95rem);
+  font-weight: 800;
+  color: #f3b21b;
+  margin-bottom: 10px;
+}
+
+.home-below-inner p {
+  font-size: clamp(0.92rem, 1.4vw, 1.04rem);
+  line-height: 1.65;
+  color: rgba(255, 255, 255, 0.88);
 }
 
 /* ==================== SECTION 4: ABOUT US ==================== */
@@ -872,8 +901,13 @@ body {
 @media (min-width: 1025px) {
   .hero-bg {
     background-image: url('images/desktop.png');
-    background-size: contain;
+    background-size: cover;
     opacity: 0.45;
+  }
+
+  .hero-section {
+    min-height: 100vh;
+    min-height: 100dvh;
   }
 
   .navbar {
@@ -887,8 +921,13 @@ body {
 @media (min-width: 601px) and (max-width: 1024px) {
   .hero-bg {
     background-image: url('images/desktop.png');
-    background-size: 80% auto;
+    background-size: cover;
     opacity: 0.42;
+  }
+
+  .hero-section {
+    min-height: 100vh;
+    min-height: 100dvh;
   }
 
   .navbar {
@@ -948,9 +987,19 @@ body {
    ===================================================================== */
 @media (max-width: 600px) {
   .hero-bg {
-    background-image: url('images/phone.png');
-    background-size: 92% auto;
+    background-image: url('images/desktop.png');
+    background-size: cover;
     opacity: 0.38;
+  }
+
+  .hero-section {
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding-top: 72px;
+  }
+
+  .home-below-banner {
+    padding: 24px 18px;
   }
 
   .navbar {
@@ -1089,14 +1138,12 @@ body {
   z-index: 0;
 }
 .what-we-do-heading {
-    font-weight: 700;
-    color: #f3b21b;
-    margin-bottom: 8px;
-  }
+  font-weight: 700;
+  color: #f3b21b;
+  margin-bottom: 8px;
+}
 
-
-
-  /* Social Icons (shared by homepage & footer) */
+/* Social Icons (shared by homepage & footer) */
 .social-links {
   display: flex;
   align-items: center;
