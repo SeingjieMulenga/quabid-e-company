@@ -434,7 +434,8 @@
     }
 
     function getActiveKey() {
-      return sessionStorage.getItem(STORAGE_KEY) || adminKeyInput.value.trim();
+      const key = (sessionStorage.getItem(STORAGE_KEY) || adminKeyInput.value || '').trim();
+      return key;
     }
 
     function setActionNotice(msg, type = '') {
@@ -481,9 +482,11 @@
                   <div class="attend-cell">
                     <input
                       type="checkbox"
+                      class="status-toggle"
+                      data-resource="service-requests"
+                      data-id="${Number(row.id)}"
                       aria-label="Mark service request ${escapeHtml(row.id)} as attended"
                       ${attended ? 'checked' : ''}
-                      onchange="toggleStatus('service-requests', ${Number(row.id)}, this.checked, this)"
                     />
                   </div>
                 </td>
@@ -501,8 +504,10 @@
                 <td class="keep-clear">
                   <button
                     type="button"
-                    class="danger"
-                    onclick="deleteRecord('service-requests', ${Number(row.id)}, ${JSON.stringify(row.full_name || '')}, this)"
+                    class="danger delete-btn"
+                    data-resource="service-requests"
+                    data-id="${Number(row.id)}"
+                    data-label="${escapeHtml(row.full_name || '')}"
                   >
                     Delete
                   </button>
@@ -526,9 +531,11 @@
                   <div class="attend-cell">
                     <input
                       type="checkbox"
+                      class="status-toggle"
+                      data-resource="contact-messages"
+                      data-id="${Number(row.id)}"
                       aria-label="Mark contact message ${escapeHtml(row.id)} as attended"
                       ${attended ? 'checked' : ''}
-                      onchange="toggleStatus('contact-messages', ${Number(row.id)}, this.checked, this)"
                     />
                   </div>
                 </td>
@@ -546,8 +553,10 @@
                 <td class="keep-clear">
                   <button
                     type="button"
-                    class="danger"
-                    onclick="deleteRecord('contact-messages', ${Number(row.id)}, ${JSON.stringify(row.name || '')}, this)"
+                    class="danger delete-btn"
+                    data-resource="contact-messages"
+                    data-id="${Number(row.id)}"
+                    data-label="${escapeHtml(row.name || '')}"
                   >
                     Delete
                   </button>
@@ -559,9 +568,17 @@
       }
     }
 
-    async function toggleStatus(resource, id, checked, checkboxEl) {
+    async function handleStatusChange(checkboxEl) {
+      const resource = checkboxEl.dataset.resource;
+      const id = Number(checkboxEl.dataset.id);
+      const checked = checkboxEl.checked;
       const key = getActiveKey();
-      if (!key) return;
+
+      if (!key) {
+        checkboxEl.checked = !checked;
+        setActionNotice('Missing admin key. Please unlock again.', 'error');
+        return;
+      }
 
       const nextStatus = checked ? 'attended' : 'pending';
       checkboxEl.disabled = true;
@@ -579,12 +596,12 @@
         const data = await res.json();
 
         if (!res.ok || !data.success) {
-          throw new Error(data.message || 'Could not update status.');
+          throw new Error(data.message || `Server returned ${res.status}`);
         }
 
         const targetList =
           resource === 'service-requests' ? allServiceRequests : allContactMessages;
-        const item = targetList.find((r) => Number(r.id) === Number(id));
+        const item = targetList.find((r) => Number(r.id) === id);
         if (item) item.status = nextStatus;
 
         renderTables();
@@ -596,16 +613,23 @@
       }
     }
 
-    async function deleteRecord(resource, id, labelName, btnEl) {
+    async function handleDeleteClick(btnEl) {
+      const resource = btnEl.dataset.resource;
+      const id = Number(btnEl.dataset.id);
+      const labelName = btnEl.dataset.label || '';
       const label = resource === 'service-requests' ? 'service request' : 'contact message';
       const detail = labelName ? ` from "${labelName}"` : '';
+
       const confirmed = window.confirm(
         `Permanently delete ${label} #${id}${detail}? This cannot be undone.`
       );
       if (!confirmed) return;
 
       const key = getActiveKey();
-      if (!key) return;
+      if (!key) {
+        setActionNotice('Missing admin key. Please unlock again.', 'error');
+        return;
+      }
 
       btnEl.disabled = true;
       setActionNotice(`Deleting ${label} #${id}...`);
@@ -615,16 +639,16 @@
           method: 'DELETE',
           headers: { 'x-admin-key': key }
         });
-        const data = await res.json();
+        const data = await res.json().catch(() => ({}));
 
         if (!res.ok || !data.success) {
-          throw new Error(data.message || 'Could not delete record.');
+          throw new Error(data.message || `Server returned ${res.status}`);
         }
 
         if (resource === 'service-requests') {
-          allServiceRequests = allServiceRequests.filter((r) => Number(r.id) !== Number(id));
+          allServiceRequests = allServiceRequests.filter((r) => Number(r.id) !== id);
         } else {
-          allContactMessages = allContactMessages.filter((r) => Number(r.id) !== Number(id));
+          allContactMessages = allContactMessages.filter((r) => Number(r.id) !== id);
         }
 
         renderTables();
@@ -635,18 +659,37 @@
       }
     }
 
-    async function loadSubmissions(key) {
-      authStatus.textContent = 'Loading database records...';
-      authStatus.className = 'status-msg';
+    function wireTableEvents(tbody) {
+      tbody.addEventListener('change', (e) => {
+        const toggle = e.target.closest('.status-toggle');
+        if (toggle) handleStatusChange(toggle);
+      });
+
+      tbody.addEventListener('click', (e) => {
+        const delBtn = e.target.closest('.delete-btn');
+        if (delBtn) handleDeleteClick(delBtn);
+      });
+    }
+
+    wireTableEvents(serviceRequestsBody);
+    wireTableEvents(contactMessagesBody);
+
+    async function loadSubmissions(key, source = 'unlock') {
+      if (source === 'refresh') {
+        setActionNotice('Refreshing records from Turso...');
+      } else {
+        authStatus.textContent = 'Loading database records...';
+        authStatus.className = 'status-msg';
+      }
 
       try {
         const res = await fetch(`${API_BASE_URL}/api/admin/submissions`, {
           headers: { 'x-admin-key': key }
         });
-        const data = await res.json();
+        const data = await res.json().catch(() => ({}));
 
         if (!res.ok || !data.success) {
-          throw new Error(data.message || 'Failed to load records.');
+          throw new Error(data.message || `Failed to load records (${res.status}).`);
         }
 
         sessionStorage.setItem(STORAGE_KEY, key);
@@ -657,14 +700,23 @@
         lockBtn.classList.remove('hidden');
         authStatus.textContent = 'Authenticated — showing live records from Turso.';
         authStatus.className = 'status-msg success';
-        setActionNotice('');
         renderTables();
+
+        if (source === 'refresh') {
+          setActionNotice('Records refreshed.', 'success');
+        } else {
+          setActionNotice('');
+        }
       } catch (err) {
-        sessionStorage.removeItem(STORAGE_KEY);
-        dashboardContent.classList.add('hidden');
-        lockBtn.classList.add('hidden');
-        authStatus.textContent = err.message || 'Could not authenticate.';
-        authStatus.className = 'status-msg error';
+        if (source !== 'refresh') {
+          sessionStorage.removeItem(STORAGE_KEY);
+          dashboardContent.classList.add('hidden');
+          lockBtn.classList.add('hidden');
+          authStatus.textContent = err.message || 'Could not authenticate.';
+          authStatus.className = 'status-msg error';
+        } else {
+          setActionNotice(err.message || 'Refresh failed.', 'error');
+        }
       }
     }
 
@@ -675,7 +727,7 @@
         authStatus.className = 'status-msg error';
         return;
       }
-      loadSubmissions(key);
+      loadSubmissions(key, 'unlock');
     });
 
     adminKeyInput.addEventListener('keydown', (e) => {
@@ -689,11 +741,16 @@
       lockBtn.classList.add('hidden');
       authStatus.textContent = 'Locked.';
       authStatus.className = 'status-msg';
+      setActionNotice('');
     });
 
     refreshBtn.addEventListener('click', () => {
       const savedKey = getActiveKey();
-      if (savedKey) loadSubmissions(savedKey);
+      if (!savedKey) {
+        setActionNotice('Please enter your admin key first.', 'error');
+        return;
+      }
+      loadSubmissions(savedKey, 'refresh');
     });
 
     searchInput.addEventListener('input', renderTables);
@@ -701,7 +758,7 @@
     const saved = sessionStorage.getItem(STORAGE_KEY);
     if (saved) {
       adminKeyInput.value = saved;
-      loadSubmissions(saved);
+      loadSubmissions(saved, 'unlock');
     }
   </script>
 </body>
