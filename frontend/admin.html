@@ -16,10 +16,13 @@
       --accent-gold: #f3b21b;
       --border-subtle: rgba(255, 255, 255, 0.09);
       --status-success: #2ecc71;
+      --status-warning: #f3b21b;
       --status-error: #e74c3c;
     }
 
-    * {
+    *,
+    *::before,
+    *::after {
       box-sizing: border-box;
       margin: 0;
       padding: 0;
@@ -34,7 +37,7 @@
     }
 
     .container {
-      max-width: 1200px;
+      max-width: 1240px;
       margin: 0 auto;
     }
 
@@ -101,9 +104,21 @@
       min-width: 240px;
     }
 
+    input[type="search"] {
+      flex: 1;
+      min-width: 260px;
+    }
+
     input:focus {
       outline: 2px solid var(--accent-gold);
       outline-offset: 1px;
+    }
+
+    input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--status-success);
+      cursor: pointer;
     }
 
     button {
@@ -115,16 +130,35 @@
       font-weight: 700;
       font-size: 0.92rem;
       cursor: pointer;
+      transition: opacity 0.15s ease, background-color 0.15s ease;
     }
 
-    button:hover {
+    button:hover:not(:disabled) {
       opacity: 0.9;
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
     }
 
     button.secondary {
       background-color: var(--bg-elevated);
       color: var(--text-primary);
       border: 1px solid var(--border-subtle);
+    }
+
+    button.danger {
+      background-color: rgba(231, 76, 60, 0.14);
+      color: #ff7b6b;
+      border: 1px solid rgba(231, 76, 60, 0.35);
+      padding: 6px 11px;
+      font-size: 0.82rem;
+    }
+
+    button.danger:hover:not(:disabled) {
+      background-color: var(--status-error);
+      color: #ffffff;
     }
 
     .status-msg {
@@ -161,6 +195,7 @@
       color: var(--text-muted);
       text-transform: uppercase;
       letter-spacing: 0.08em;
+      margin-bottom: 4px;
     }
 
     .stat-card strong {
@@ -188,12 +223,12 @@
       text-align: left;
       padding: 11px 12px;
       border-bottom: 1px solid var(--border-subtle);
-      vertical-align: top;
+      vertical-align: middle;
     }
 
     th {
       color: var(--accent-gold);
-      font-size: 0.8rem;
+      font-size: 0.78rem;
       text-transform: uppercase;
       letter-spacing: 0.06em;
       background-color: var(--bg-elevated);
@@ -201,6 +236,42 @@
 
     tr:hover td {
       background-color: rgba(255, 255, 255, 0.02);
+    }
+
+    /* Keep attended rows visible while visually marking them completed */
+    tr.attended-row td {
+      opacity: 0.65;
+    }
+
+    tr.attended-row td.keep-clear {
+      opacity: 1;
+    }
+
+    .attend-cell {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+    }
+
+    .badge-pending {
+      background-color: rgba(243, 178, 27, 0.15);
+      color: var(--status-warning);
+      border: 1px solid rgba(243, 178, 27, 0.35);
+    }
+
+    .badge-attended {
+      background-color: rgba(46, 204, 113, 0.16);
+      color: var(--status-success);
+      border: 1px solid rgba(46, 204, 113, 0.38);
     }
 
     .empty-row {
@@ -235,7 +306,7 @@
         <button type="button" id="unlockBtn">Unlock Records</button>
         <button type="button" class="secondary hidden" id="lockBtn">Lock</button>
       </div>
-      <div class="status-msg" id="authStatus">Enter your admin key to load records from SQLite.</div>
+      <div class="status-msg" id="authStatus">Enter your admin key to load records from Turso.</div>
     </div>
 
     <div id="dashboardContent" class="hidden">
@@ -245,8 +316,16 @@
           <strong id="serviceCount">0</strong>
         </div>
         <div class="stat-card">
+          <span>Pending Requests</span>
+          <strong id="pendingServiceCount">0</strong>
+        </div>
+        <div class="stat-card">
           <span>Contact Messages</span>
           <strong id="contactCount">0</strong>
+        </div>
+        <div class="stat-card">
+          <span>Pending Messages</span>
+          <strong id="pendingContactCount">0</strong>
         </div>
       </div>
 
@@ -260,6 +339,7 @@
           />
           <button type="button" class="secondary" id="refreshBtn">Refresh</button>
         </div>
+        <div class="status-msg" id="actionStatus"></div>
       </div>
 
       <div class="panel">
@@ -268,16 +348,19 @@
           <table>
             <thead>
               <tr>
+                <th>Attended</th>
+                <th>Status</th>
                 <th>ID</th>
                 <th>Service</th>
                 <th>Full Name</th>
                 <th>Email</th>
                 <th>Phone</th>
                 <th>Submitted</th>
+                <th>Actions</th>
               </tr>
             </thead>
             <tbody id="serviceRequestsBody">
-              <tr><td colspan="6" class="empty-row">No records loaded yet.</td></tr>
+              <tr><td colspan="9" class="empty-row">No records loaded yet.</td></tr>
             </tbody>
           </table>
         </div>
@@ -289,16 +372,19 @@
           <table>
             <thead>
               <tr>
+                <th>Attended</th>
+                <th>Status</th>
                 <th>ID</th>
                 <th>Name</th>
                 <th>Email</th>
                 <th>Subject</th>
                 <th>Message</th>
                 <th>Submitted</th>
+                <th>Actions</th>
               </tr>
             </thead>
             <tbody id="contactMessagesBody">
-              <tr><td colspan="6" class="empty-row">No records loaded yet.</td></tr>
+              <tr><td colspan="9" class="empty-row">No records loaded yet.</td></tr>
             </tbody>
           </table>
         </div>
@@ -307,7 +393,10 @@
   </div>
 
   <script>
-    const API_BASE_URL = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'? 'http://localhost:3000': '';
+    const API_BASE_URL =
+      window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
+        ? 'http://localhost:3000'
+        : '';
     const STORAGE_KEY = 'quabid_admin_key';
 
     const adminKeyInput = document.getElementById('adminKeyInput');
@@ -317,8 +406,12 @@
     const dashboardContent = document.getElementById('dashboardContent');
     const searchInput = document.getElementById('searchInput');
     const refreshBtn = document.getElementById('refreshBtn');
+    const actionStatus = document.getElementById('actionStatus');
+
     const serviceCount = document.getElementById('serviceCount');
+    const pendingServiceCount = document.getElementById('pendingServiceCount');
     const contactCount = document.getElementById('contactCount');
+    const pendingContactCount = document.getElementById('pendingContactCount');
     const serviceRequestsBody = document.getElementById('serviceRequestsBody');
     const contactMessagesBody = document.getElementById('contactMessagesBody');
 
@@ -340,60 +433,205 @@
       return Number.isNaN(date.getTime()) ? isoString : date.toLocaleString();
     }
 
+    function getActiveKey() {
+      return sessionStorage.getItem(STORAGE_KEY) || adminKeyInput.value.trim();
+    }
+
+    function setActionNotice(msg, type = '') {
+      actionStatus.textContent = msg;
+      actionStatus.className = type ? `status-msg ${type}` : 'status-msg';
+    }
+
+    function isAttended(row) {
+      return String(row.status || 'pending').toLowerCase() === 'attended';
+    }
+
+    function renderStats() {
+      serviceCount.textContent = allServiceRequests.length;
+      pendingServiceCount.textContent = allServiceRequests.filter((r) => !isAttended(r)).length;
+      contactCount.textContent = allContactMessages.length;
+      pendingContactCount.textContent = allContactMessages.filter((r) => !isAttended(r)).length;
+    }
+
     function renderTables() {
       const query = searchInput.value.trim().toLowerCase();
 
       const filteredServices = allServiceRequests.filter((row) =>
-        [row.service, row.full_name, row.email, row.phone]
+        [row.service, row.full_name, row.email, row.phone, row.status]
           .some((val) => String(val || '').toLowerCase().includes(query))
       );
 
       const filteredContacts = allContactMessages.filter((row) =>
-        [row.name, row.email, row.subject, row.message]
+        [row.name, row.email, row.subject, row.message, row.status]
           .some((val) => String(val || '').toLowerCase().includes(query))
       );
 
-      serviceCount.textContent = allServiceRequests.length;
-      contactCount.textContent = allContactMessages.length;
+      renderStats();
 
       if (filteredServices.length === 0) {
         serviceRequestsBody.innerHTML =
-          '<tr><td colspan="6" class="empty-row">No matching service requests.</td></tr>';
+          '<tr><td colspan="9" class="empty-row">No matching service requests.</td></tr>';
       } else {
         serviceRequestsBody.innerHTML = filteredServices
-          .map(
-            (row) => `
-              <tr>
+          .map((row) => {
+            const attended = isAttended(row);
+            return `
+              <tr class="${attended ? 'attended-row' : ''}">
+                <td class="keep-clear">
+                  <div class="attend-cell">
+                    <input
+                      type="checkbox"
+                      aria-label="Mark service request ${escapeHtml(row.id)} as attended"
+                      ${attended ? 'checked' : ''}
+                      onchange="toggleStatus('service-requests', ${Number(row.id)}, this.checked, this)"
+                    />
+                  </div>
+                </td>
+                <td>
+                  <span class="badge ${attended ? 'badge-attended' : 'badge-pending'}">
+                    ${attended ? 'Attended' : 'Pending'}
+                  </span>
+                </td>
                 <td>${escapeHtml(row.id)}</td>
                 <td>${escapeHtml(row.service)}</td>
                 <td>${escapeHtml(row.full_name)}</td>
                 <td>${escapeHtml(row.email)}</td>
                 <td>${escapeHtml(row.phone)}</td>
                 <td>${escapeHtml(formatDate(row.requested_at || row.created_at))}</td>
+                <td class="keep-clear">
+                  <button
+                    type="button"
+                    class="danger"
+                    onclick="deleteRecord('service-requests', ${Number(row.id)}, ${JSON.stringify(row.full_name || '')}, this)"
+                  >
+                    Delete
+                  </button>
+                </td>
               </tr>
-            `
-          )
+            `;
+          })
           .join('');
       }
 
       if (filteredContacts.length === 0) {
         contactMessagesBody.innerHTML =
-          '<tr><td colspan="6" class="empty-row">No matching contact messages.</td></tr>';
+          '<tr><td colspan="9" class="empty-row">No matching contact messages.</td></tr>';
       } else {
         contactMessagesBody.innerHTML = filteredContacts
-          .map(
-            (row) => `
-              <tr>
+          .map((row) => {
+            const attended = isAttended(row);
+            return `
+              <tr class="${attended ? 'attended-row' : ''}">
+                <td class="keep-clear">
+                  <div class="attend-cell">
+                    <input
+                      type="checkbox"
+                      aria-label="Mark contact message ${escapeHtml(row.id)} as attended"
+                      ${attended ? 'checked' : ''}
+                      onchange="toggleStatus('contact-messages', ${Number(row.id)}, this.checked, this)"
+                    />
+                  </div>
+                </td>
+                <td>
+                  <span class="badge ${attended ? 'badge-attended' : 'badge-pending'}">
+                    ${attended ? 'Attended' : 'Pending'}
+                  </span>
+                </td>
                 <td>${escapeHtml(row.id)}</td>
                 <td>${escapeHtml(row.name)}</td>
                 <td>${escapeHtml(row.email)}</td>
                 <td>${escapeHtml(row.subject)}</td>
                 <td>${escapeHtml(row.message)}</td>
                 <td>${escapeHtml(formatDate(row.submitted_at || row.created_at))}</td>
+                <td class="keep-clear">
+                  <button
+                    type="button"
+                    class="danger"
+                    onclick="deleteRecord('contact-messages', ${Number(row.id)}, ${JSON.stringify(row.name || '')}, this)"
+                  >
+                    Delete
+                  </button>
+                </td>
               </tr>
-            `
-          )
+            `;
+          })
           .join('');
+      }
+    }
+
+    async function toggleStatus(resource, id, checked, checkboxEl) {
+      const key = getActiveKey();
+      if (!key) return;
+
+      const nextStatus = checked ? 'attended' : 'pending';
+      checkboxEl.disabled = true;
+      setActionNotice(`Updating #${id} status to ${nextStatus}...`);
+
+      try {
+        const res = await fetch(`${API_BASE_URL}/api/admin/${resource}/${id}/status`, {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-admin-key': key
+          },
+          body: JSON.stringify({ status: nextStatus })
+        });
+        const data = await res.json();
+
+        if (!res.ok || !data.success) {
+          throw new Error(data.message || 'Could not update status.');
+        }
+
+        const targetList =
+          resource === 'service-requests' ? allServiceRequests : allContactMessages;
+        const item = targetList.find((r) => Number(r.id) === Number(id));
+        if (item) item.status = nextStatus;
+
+        renderTables();
+        setActionNotice(`Record #${id} marked as ${nextStatus}.`, 'success');
+      } catch (err) {
+        checkboxEl.checked = !checked;
+        checkboxEl.disabled = false;
+        setActionNotice(err.message || 'Failed to update status.', 'error');
+      }
+    }
+
+    async function deleteRecord(resource, id, labelName, btnEl) {
+      const label = resource === 'service-requests' ? 'service request' : 'contact message';
+      const detail = labelName ? ` from "${labelName}"` : '';
+      const confirmed = window.confirm(
+        `Permanently delete ${label} #${id}${detail}? This cannot be undone.`
+      );
+      if (!confirmed) return;
+
+      const key = getActiveKey();
+      if (!key) return;
+
+      btnEl.disabled = true;
+      setActionNotice(`Deleting ${label} #${id}...`);
+
+      try {
+        const res = await fetch(`${API_BASE_URL}/api/admin/${resource}/${id}`, {
+          method: 'DELETE',
+          headers: { 'x-admin-key': key }
+        });
+        const data = await res.json();
+
+        if (!res.ok || !data.success) {
+          throw new Error(data.message || 'Could not delete record.');
+        }
+
+        if (resource === 'service-requests') {
+          allServiceRequests = allServiceRequests.filter((r) => Number(r.id) !== Number(id));
+        } else {
+          allContactMessages = allContactMessages.filter((r) => Number(r.id) !== Number(id));
+        }
+
+        renderTables();
+        setActionNotice(`Deleted ${label} #${id}.`, 'success');
+      } catch (err) {
+        btnEl.disabled = false;
+        setActionNotice(err.message || 'Failed to delete record.', 'error');
       }
     }
 
@@ -417,8 +655,9 @@
 
         dashboardContent.classList.remove('hidden');
         lockBtn.classList.remove('hidden');
-        authStatus.textContent = 'Authenticated — showing live records from SQLite.';
+        authStatus.textContent = 'Authenticated — showing live records from Turso.';
         authStatus.className = 'status-msg success';
+        setActionNotice('');
         renderTables();
       } catch (err) {
         sessionStorage.removeItem(STORAGE_KEY);
@@ -453,7 +692,7 @@
     });
 
     refreshBtn.addEventListener('click', () => {
-      const savedKey = sessionStorage.getItem(STORAGE_KEY) || adminKeyInput.value.trim();
+      const savedKey = getActiveKey();
       if (savedKey) loadSubmissions(savedKey);
     });
 
