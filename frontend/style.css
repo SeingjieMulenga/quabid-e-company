@@ -927,37 +927,74 @@ body {
   }
 
   .navbar {
-    padding: 18px 28px;
+    position: relative;
+    z-index: 1000;
+    overflow: visible;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 28px;
   }
 
   .menu-toggle {
-    display: block;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+    padding: 0;
+    font-size: 1.8rem;
+    border-radius: 8px;
   }
 
-  /* Compact dropdown sized strictly to its content */
+  /* Roomier floating dropdown matching the small-device feel */
   .nav-links {
+    display: none;
     position: absolute;
-    top: calc(100% + 4px);
+    top: calc(100% + 10px);
     right: 28px;
     left: auto;
-    width: max-content;
-    min-width: 190px;
+    width: min(340px, calc(100vw - 56px));
     height: auto;
-    background: rgba(15, 23, 28, 0.65);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
-    border: 1px solid rgba(255, 255, 255, 0.15);
-    border-radius: 8px;
+    z-index: 1001;
+    background: rgba(11, 16, 20, 0.97);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-top-color: rgba(212, 175, 55, 0.35);
+    border-radius: 12px;
     flex-direction: column;
-    align-items: flex-start;
-    gap: 12px;
-    padding: 14px 20px;
-    display: none;
-    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35);
+    align-items: stretch;
+    gap: 2px;
+    padding: 12px 18px 16px;
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.6);
   }
 
   .nav-links.open {
     display: flex;
+  }
+
+  .nav-link {
+    display: flex;
+    align-items: center;
+    min-height: 54px;
+    padding: 12px 14px;
+    font-size: 1.12rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  }
+
+  .nav-link:last-child {
+    border-bottom: none;
+  }
+
+  .nav-link.active,
+  .nav-link:active,
+  .nav-link:hover {
+    color: #f0b429;
+    background: rgba(240, 180, 41, 0.08);
+    border-radius: 8px;
   }
 
   .about-section {
@@ -997,11 +1034,13 @@ body {
   }
 
   .navbar {
-    padding: 14px 18px;
+    position: relative;
+    z-index: 1000;
+    overflow: visible;
   }
 
   .brand-logo {
-    font-size: 0.92rem;
+    font-size: 0.96rem;
     gap: 8px;
   }
 
@@ -1010,31 +1049,36 @@ body {
   }
 
   .menu-toggle {
-    display: block;
-    font-size: 1.3rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    font-size: 1.65rem;
+    border-radius: 8px;
   }
 
-  /* Compact floating dropdown sized strictly to content width & height */
+  /* Full-width mobile dropdown with comfortable tap targets */
   .nav-links {
-    position: absolute;
-    top: calc(100% + 4px);
-    right: 18px;
-    left: auto;
-    width: max-content;
-    min-width: 165px;
-    max-width: calc(100vw - 36px);
-    height: auto;
-    background: rgba(15, 23, 28, 0.62);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
-    border: 1px solid rgba(255, 255, 255, 0.14);
-    border-radius: 8px;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 10px;
-    padding: 12px 18px;
     display: none;
-    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 44px;
+    right: 16px;
+    width: auto;
+    z-index: 1001;
+    background: rgba(11, 16, 20, 0.98);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-top-color: rgba(212, 175, 55, 0.35);
+    border-radius: 12px;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    padding: 8px 16px 14px;
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.6);
   }
 
   .nav-links.open {
@@ -1042,7 +1086,25 @@ body {
   }
 
   .nav-link {
-    font-size: 0.72rem;
+    display: flex;
+    align-items: center;
+    min-height: 50px;
+    padding: 12px 10px;
+    font-size: 1.05rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  }
+
+  .nav-link:last-child {
+    border-bottom: none;
+  }
+
+  .nav-link.active,
+  .nav-link:active {
+    color: #f0b429;
+    background: rgba(240, 180, 41, 0.08);
+    border-radius: 8px;
   }
 
   .hero-subtitle {
