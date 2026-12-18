@@ -1034,14 +1034,16 @@ body {
   }
 
   .navbar {
-    position: relative;
-    z-index: 1000;
-    overflow: visible;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 10px;
   }
 
   .brand-logo {
     font-size: 0.96rem;
     gap: 8px;
+    margin-left: 0;
   }
 
   .logo-img {
@@ -1052,9 +1054,10 @@ body {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 44px;
-    height: 44px;
+    width: 40px;
+    height: 40px;
     padding: 0;
+    margin-right: -4px; /* Nudges the visible bars closer to the right edge */
     font-size: 1.65rem;
     border-radius: 8px;
   }
