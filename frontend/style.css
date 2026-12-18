@@ -924,16 +924,24 @@ body {
   .hero-section {
     min-height: 100vh;
     min-height: 100dvh;
+    padding-top: 76px;
   }
 
   .navbar {
-    position: relative;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    width: 100%;
     z-index: 1000;
     overflow: visible;
     display: flex;
     align-items: center;
     justify-content: space-between;
     padding: 16px 28px;
+    background: rgba(11, 16, 20, 0.92);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
   }
 
   .menu-toggle {
