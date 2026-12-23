@@ -3,7 +3,6 @@ const cors = require('cors');
 const fs = require('fs');
 const path = require('path');
 const { createClient } = require('@libsql/client');
-const { Resend } = require('resend');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -24,10 +23,11 @@ const db = createClient({
   authToken: process.env.TURSO_AUTH_TOKEN,
 });
 
-// Resend email client (requires RESEND_API_KEY in Render Environment Variables)
-const resend = process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KEY) : null;
+// Brevo email config (requires BREVO_API_KEY in Render Environment Variables)
+const BREVO_API_KEY = process.env.BREVO_API_KEY;
+const SENDER_EMAIL = process.env.SENDER_EMAIL || 'quabidecom@outlook.com';
+const SENDER_NAME = 'QuaBid e-Company';
 const ADMIN_EMAIL = process.env.ADMIN_EMAIL || 'quabidecom@outlook.com';
-const FROM_EMAIL = process.env.FROM_EMAIL || 'QuaBid e-Company <onboarding@resend.dev>';
 
 // Map service names to their matching .docx intake forms inside backend/forms/
 const SERVICE_FORMS = {
@@ -79,9 +79,39 @@ function findServiceForm(rawService) {
   return null;
 }
 
+async function sendBrevoEmail({ toEmail, toName, subject, htmlContent, attachment }) {
+  const payload = {
+    sender: { name: SENDER_NAME, email: SENDER_EMAIL },
+    to: [{ email: toEmail, name: toName || toEmail }],
+    subject,
+    htmlContent,
+  };
+
+  if (attachment) {
+    payload.attachment = [attachment];
+  }
+
+  const response = await fetch('https://api.brevo.com/v3/smtp/email', {
+    method: 'POST',
+    headers: {
+      accept: 'application/json',
+      'content-type': 'application/json',
+      'api-key': BREVO_API_KEY,
+    },
+    body: JSON.stringify(payload),
+  });
+
+  if (!response.ok) {
+    const errText = await response.text();
+    throw new Error(`Brevo API ${response.status}: ${errText}`);
+  }
+
+  return response.json();
+}
+
 async function sendIntakeFormEmails({ service, fullName, email, phone }) {
-  if (!resend) {
-    console.warn('RESEND_API_KEY not set — skipping intake form email.');
+  if (!BREVO_API_KEY) {
+    console.warn('BREVO_API_KEY not set — skipping intake form email.');
     return { sent: false, reason: 'missing_api_key' };
   }
 
@@ -100,30 +130,28 @@ async function sendIntakeFormEmails({ service, fullName, email, phone }) {
   const fileBuffer = fs.readFileSync(filePath);
 
   // 1. Send the intake form to the client
-  await resend.emails.send({
-    from: FROM_EMAIL,
-    to: email,
+  await sendBrevoEmail({
+    toEmail: email,
+    toName: fullName,
     subject: `Your ${matched.label} Intake Form – QuaBid e-Company`,
-    html: `
+    htmlContent: `
       <p>Hi ${fullName},</p>
       <p>Thank you for requesting <strong>${matched.label}</strong> from QuaBid e-Company!</p>
       <p>Attached is the short intake form for this service. Please fill it out and reply to this email (or send it back via WhatsApp) so we can prepare an accurate quote and timeline.</p>
       <p>Best regards,<br><strong>QuaBid e-Company</strong><br>Kitwe, Zambia | +260 777 359 832 / +260 750 048 169</p>
     `,
-    attachments: [
-      {
-        filename: matched.file,
-        content: fileBuffer.toString('base64'),
-      },
-    ],
+    attachment: {
+      name: matched.file,
+      content: fileBuffer.toString('base64'),
+    },
   });
 
   // 2. Notify admin of the new service request
-  await resend.emails.send({
-    from: FROM_EMAIL,
-    to: ADMIN_EMAIL,
+  await sendBrevoEmail({
+    toEmail: ADMIN_EMAIL,
+    toName: SENDER_NAME,
     subject: `New Service Request: ${matched.label} (${fullName})`,
-    html: `
+    htmlContent: `
       <h3>New Service Request</h3>
       <p><strong>Service:</strong> ${matched.label}</p>
       <p><strong>Client:</strong> ${fullName}</p>
