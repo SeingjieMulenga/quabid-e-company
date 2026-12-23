@@ -8,6 +8,7 @@
   "dependencies": {
     "@libsql/client": "^0.18.0",
     "cors": "^2.8.6",
-    "express": "^4.22.3"
+    "express": "^4.22.3",
+    "resend": "^6.51.0"
   }
 }

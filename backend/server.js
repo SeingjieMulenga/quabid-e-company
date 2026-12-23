@@ -3,6 +3,7 @@ const cors = require('cors');
 const fs = require('fs');
 const path = require('path');
 const { createClient } = require('@libsql/client');
+const { Resend } = require('resend');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -10,6 +11,7 @@ const PORT = process.env.PORT || 3000;
 const DATA_DIR = path.join(__dirname, 'data');
 const LOCAL_DB_URL = `file:${path.join(DATA_DIR, 'quabid.db')}`;
 const FRONTEND_DIR = path.join(__dirname, '..', 'frontend');
+const FORMS_DIR = path.join(__dirname, 'forms');
 
 const dbUrl = process.env.TURSO_DATABASE_URL || LOCAL_DB_URL;
 
@@ -21,6 +23,118 @@ const db = createClient({
   url: dbUrl,
   authToken: process.env.TURSO_AUTH_TOKEN,
 });
+
+// Resend email client (requires RESEND_API_KEY in Render Environment Variables)
+const resend = process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KEY) : null;
+const ADMIN_EMAIL = process.env.ADMIN_EMAIL || 'quabidecom@outlook.com';
+const FROM_EMAIL = process.env.FROM_EMAIL || 'QuaBid e-Company <onboarding@resend.dev>';
+
+// Map service names to their matching .docx intake forms inside backend/forms/
+const SERVICE_FORMS = {
+  'web development': {
+    label: 'Web Development',
+    file: 'QuaBid_Web_Development_Intake_Form.docx',
+  },
+  'app development': {
+    label: 'App Development',
+    file: 'QuaBid_App_Development_Intake_Form.docx',
+  },
+  'research writing': {
+    label: 'Research Writing',
+    file: 'QuaBid_Research_Writing_Intake_Form.docx',
+  },
+  'graphic design': {
+    label: 'Graphic Design',
+    file: 'QuaBid_Graphic_Design_Intake_Form.docx',
+  },
+  'software installations': {
+    label: 'Software Installations',
+    file: 'QuaBid_Software_Installations_Intake_Form.docx',
+  },
+  'microsoft office skills': {
+    label: 'Microsoft Office Skills',
+    file: 'QuaBid_Microsoft_Office_Intake_Form.docx',
+  },
+};
+
+function findServiceForm(rawService) {
+  const normalized = String(rawService || '')
+    .toLowerCase()
+    .replace(/[-_]+/g, ' ')
+    .trim();
+
+  if (SERVICE_FORMS[normalized]) return SERVICE_FORMS[normalized];
+
+  // Fallback partial match (e.g., "Microsoft Office" or "Software Installation")
+  if (normalized.includes('web')) return SERVICE_FORMS['web development'];
+  if (normalized.includes('app')) return SERVICE_FORMS['app development'];
+  if (normalized.includes('research')) return SERVICE_FORMS['research writing'];
+  if (normalized.includes('graphic')) return SERVICE_FORMS['graphic design'];
+  if (normalized.includes('software') || normalized.includes('install')) {
+    return SERVICE_FORMS['software installations'];
+  }
+  if (normalized.includes('office') || normalized.includes('excel') || normalized.includes('word')) {
+    return SERVICE_FORMS['microsoft office skills'];
+  }
+  return null;
+}
+
+async function sendIntakeFormEmails({ service, fullName, email, phone }) {
+  if (!resend) {
+    console.warn('RESEND_API_KEY not set — skipping intake form email.');
+    return { sent: false, reason: 'missing_api_key' };
+  }
+
+  const matched = findServiceForm(service);
+  if (!matched) {
+    console.warn(`No intake form mapped for service: "${service}"`);
+    return { sent: false, reason: 'unmapped_service' };
+  }
+
+  const filePath = path.join(FORMS_DIR, matched.file);
+  if (!fs.existsSync(filePath)) {
+    console.warn(`Intake form file missing at: ${filePath}`);
+    return { sent: false, reason: 'file_missing' };
+  }
+
+  const fileBuffer = fs.readFileSync(filePath);
+
+  // 1. Send the intake form to the client
+  await resend.emails.send({
+    from: FROM_EMAIL,
+    to: email,
+    subject: `Your ${matched.label} Intake Form – QuaBid e-Company`,
+    html: `
+      <p>Hi ${fullName},</p>
+      <p>Thank you for requesting <strong>${matched.label}</strong> from QuaBid e-Company!</p>
+      <p>Attached is the short intake form for this service. Please fill it out and reply to this email (or send it back via WhatsApp) so we can prepare an accurate quote and timeline.</p>
+      <p>Best regards,<br><strong>QuaBid e-Company</strong><br>Kitwe, Zambia | +260 777 359 832 / +260 750 048 169</p>
+    `,
+    attachments: [
+      {
+        filename: matched.file,
+        content: fileBuffer.toString('base64'),
+      },
+    ],
+  });
+
+  // 2. Notify admin of the new service request
+  await resend.emails.send({
+    from: FROM_EMAIL,
+    to: ADMIN_EMAIL,
+    subject: `New Service Request: ${matched.label} (${fullName})`,
+    html: `
+      <h3>New Service Request</h3>
+      <p><strong>Service:</strong> ${matched.label}</p>
+      <p><strong>Client:</strong> ${fullName}</p>
+      <p><strong>Email:</strong> ${email}</p>
+      <p><strong>Phone / WhatsApp:</strong> ${phone}</p>
+      <p><em>${matched.file} was automatically emailed to the client.</em></p>
+    `,
+  });
+
+  return { sent: true };
+}
 
 async function ensureStatusColumn(tableName) {
   try {
@@ -110,9 +224,21 @@ app.post('/api/service-requests', async (req, res) => {
     const insertedId =
       result.lastInsertRowid !== undefined ? Number(result.lastInsertRowid) : null;
 
+    // Automatically email the matching .docx intake form (non-blocking if email fails)
+    let emailSent = false;
+    try {
+      const emailResult = await sendIntakeFormEmails({ service, fullName, email, phone });
+      emailSent = emailResult.sent;
+    } catch (emailErr) {
+      console.error('Resend email error (service_requests):', emailErr.message);
+    }
+
     return res.status(201).json({
       success: true,
-      message: 'Service request saved.',
+      emailSent,
+      message: emailSent
+        ? 'Service request saved! Please check your email for your intake form.'
+        : 'Service request saved.',
       data: {
         id: insertedId,
         service,

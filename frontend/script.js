@@ -193,7 +193,7 @@ document.addEventListener('DOMContentLoaded', () =>{
         return;
       }
 
-      serviceFormStatus.textContent = 'Submitting request...';
+      serviceFormStatus.textContent = 'Submitting request & sending intake form...';
       serviceFormStatus.className = 'form-status-msg';
 
       try {
@@ -208,10 +208,14 @@ document.addEventListener('DOMContentLoaded', () =>{
           throw new Error(result.message || 'Could not submit service request.');
         }
 
-        serviceFormStatus.textContent =
-          'Thank you! Your service request has been submitted.';
+        serviceFormStatus.textContent = result.emailSent
+          ? 'Thank you! Your request is saved and your intake form has been emailed to you.'
+          : (result.message || 'Thank you! Your service request has been submitted.');
         serviceFormStatus.className = 'form-status-msg success';
+
+        const selectedService = payload.service;
         requestServiceForm.reset();
+        selectedServiceInput.value = selectedService;
       } catch (err) {
         serviceFormStatus.textContent =
           err.message || 'Could not submit service request.';
