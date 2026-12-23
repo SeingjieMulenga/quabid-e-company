@@ -34,26 +34,32 @@ const SERVICE_FORMS = {
   'web development': {
     label: 'Web Development',
     file: 'QuaBid_Web_Development_Intake_Form.docx',
+    formUrl: process.env.MSFORM_WEB_DEV || 'https://forms.cloud.microsoft/r/uVLUUmRefy',
   },
   'app development': {
     label: 'App Development',
     file: 'QuaBid_App_Development_Intake_Form.docx',
+    formUrl: process.env.MSFORM_APP_DEV || 'https://forms.cloud.microsoft/r/7PZTP771Ay',
   },
   'research writing': {
     label: 'Research Writing',
     file: 'QuaBid_Research_Writing_Intake_Form.docx',
+    formUrl: process.env.MSFORM_RESEARCH || 'https://forms.cloud.microsoft/r/C3nhHBpqFE',
   },
   'graphic design': {
     label: 'Graphic Design',
     file: 'QuaBid_Graphic_Design_Intake_Form.docx',
+    formUrl: process.env.MSFORM_GRAPHIC_DESIGN || 'https://forms.cloud.microsoft/r/xn9xmtiPjJ',
   },
   'software installations': {
     label: 'Software Installations',
     file: 'QuaBid_Software_Installations_Intake_Form.docx',
+    formUrl: process.env.MSFORM_SOFTWARE || 'https://forms.cloud.microsoft/r/dM26fPG88t',
   },
   'microsoft office skills': {
     label: 'Microsoft Office Skills',
     file: 'QuaBid_Microsoft_Office_Intake_Form.docx',
+    formUrl: process.env.MSFORM_OFFICE || 'https://forms.cloud.microsoft/r/AKvWHCUPcQ',
   },
 };
 
@@ -130,6 +136,14 @@ async function sendIntakeFormEmails({ service, fullName, email, phone }) {
   const fileBuffer = fs.readFileSync(filePath);
 
   // 1. Send the intake form to the client
+  const hasFormLink = matched.formUrl && !matched.formUrl.includes('YOUR_');
+  const msFormBlock = hasFormLink
+    ? `
+      <p><strong>No computer or Word app?</strong> Fill out the online version instead:<br>
+      <a href="${matched.formUrl}" target="_blank" rel="noopener noreferrer">Open ${matched.label} Microsoft Form</a></p>
+    `
+    : '';
+
   await sendBrevoEmail({
     toEmail: email,
     toName: fullName,
@@ -137,7 +151,8 @@ async function sendIntakeFormEmails({ service, fullName, email, phone }) {
     htmlContent: `
       <p>Hi ${fullName},</p>
       <p>Thank you for requesting <strong>${matched.label}</strong> from QuaBid e-Company!</p>
-      <p>Attached is the short intake form for this service. Please fill it out and reply to this email (or send it back via WhatsApp) so we can prepare an accurate quote and timeline.</p>
+      <p>We’ve attached the Word intake form (<code>${matched.file}</code>) to this email. You can fill it out and reply (or send it on WhatsApp), <strong>or</strong> use the mobile-friendly option below:</p>
+      ${msFormBlock}
       <p>Best regards,<br><strong>QuaBid e-Company</strong><br>Kitwe, Zambia | +260 777 359 832 / +260 750 048 169</p>
     `,
     attachment: {
